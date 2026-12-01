@@ -90,6 +90,12 @@ findings land in the job summary and as artifacts (`trivy-config`,
 | `chart-misconfigurations` | `helm lint --strict` + `trivy config` | the chart rendered with the stage and prod values | Kubernetes checks, HIGH and CRITICAL |
 | `image-vulnerabilities` | `trivy image --scanners vuln` | the image built from the same commit (amd64, not pushed) | HIGH and CRITICAL with an available fix (`ignore-unfixed`) |
 
+Both scans use `aquasecurity/trivy-action` v0.36.0 pinned by commit SHA, and
+Trivy itself pinned to v0.76.2 through `TRIVY_VERSION`: the action alone would
+install Trivy v0.70.0, affected by GHSA-q3fv-x8vg-qqm4, GHSA-mcj4-mphf-j9ff and
+GHSA-8rc5-4fr6-64pw. Never go below trivy-action v0.35.0: earlier tags were
+part of the March 2026 Trivy supply-chain compromise (GHSA-69fq-xp46-6x23).
+
 Baseline recorded on 2026-09-23 (local run, same Trivy checks):
 
 - **Base image.** Pinned `php:8.2.8-apache` carried 49 CRITICAL and 1872 HIGH
