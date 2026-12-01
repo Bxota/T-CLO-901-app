@@ -134,8 +134,30 @@ Baseline recorded on 2026-09-23 (local run, same Trivy checks):
   `chown` directories on EFS) and the migration Job. The backup and restore
   pods already run as UID 999 with all capabilities dropped.
 
+Re-run on 2026-12-01 with Trivy v0.76.2 (local build, same settings as the
+workflow):
+
+- **Base image.** `php:8.2-apache` is now built on Debian 13.8: 1 CRITICAL and
+  94 HIGH OS CVEs, down from 3 and 164. One has a fix: `libzstd1`
+  CVE-2026-124851 (HIGH), fixed in `1.5.7+dfsg-1+deb13u1`. It goes away once
+  the upstream image is rebuilt on that package.
+- **Composer.** Three findings with a fix:
+  - `laravel/framework` CVE-2026-114509 (CRITICAL, new): `TokenGuard` can
+    authenticate the wrong user under MySQL. Fixed only in 10.50.4+. The app
+    defines no token guard (`config/auth.php` has only the `web` session
+    guard), so the vulnerable guard is never used. If Composer flags it on the
+    next `composer update`, add its advisory ID to
+    `config.policy.advisories.ignore-id` with that reason, like the others.
+  - `laravel/framework` GHSA-5vg9-5847-vvmq (HIGH): unchanged, see above.
+  - `symfony/http-foundation` CVE-2026-108082 (HIGH, new): denial of service
+    through crafted headers. Fixed in 5.4.54, inside the current constraints:
+    `composer update symfony/http-foundation` clears it.
+- **Chart.** Unchanged: the same three resources report `KSV-0118`, five
+  findings over the stage and prod renders (the stage render has no EFS
+  bootstrap Job).
+
 To tighten the policy, set `exit-code: '1'` on the `image-vulnerabilities`
-step once the Laravel 8 finding is accepted there too (Trivy `.trivyignore`); the chart scan stays advisory until the
+step once the Laravel 8 findings are accepted there too (Trivy `.trivyignore`); the chart scan stays advisory until the
 two families above are addressed.
 
 Both GHCR logins use the repository secret `GHCR_PUSH_TOKEN`, a personal
