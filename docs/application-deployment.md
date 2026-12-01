@@ -96,6 +96,13 @@ install Trivy v0.70.0, affected by GHSA-q3fv-x8vg-qqm4, GHSA-mcj4-mphf-j9ff and
 GHSA-8rc5-4fr6-64pw. Never go below trivy-action v0.35.0: earlier tags were
 part of the March 2026 Trivy supply-chain compromise (GHSA-69fq-xp46-6x23).
 
+Every action in `.github/workflows/` is pinned the same way: full commit SHA,
+version in a trailing comment. `.github/dependabot.yml` checks them every
+Monday: minor and patch bumps arrive in one grouped pull request, each major
+bump in its own, titled `ci(deps): …`. `scripts/next-version.sh` counts every
+non-`feat` commit as a patch, so merging one of these pull requests publishes a
+new release candidate, which `app-stage` then deploys.
+
 Baseline recorded on 2026-09-23 (local run, same Trivy checks):
 
 - **Base image.** Pinned `php:8.2.8-apache` carried 49 CRITICAL and 1872 HIGH
