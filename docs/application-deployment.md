@@ -141,7 +141,7 @@ workflow):
   94 HIGH OS CVEs, down from 3 and 164. One has a fix: `libzstd1`
   CVE-2026-124851 (HIGH), fixed in `1.5.7+dfsg-1+deb13u1`. It goes away once
   the upstream image is rebuilt on that package.
-- **Composer.** Three findings with a fix:
+- **Composer.** Three findings with a fix, two left:
   - `laravel/framework` CVE-2026-114509 (CRITICAL, new): `TokenGuard` can
     authenticate the wrong user under MySQL. Fixed only in 10.50.4+. The app
     defines no token guard (`config/auth.php` has only the `web` session
@@ -151,7 +151,9 @@ workflow):
   - `laravel/framework` GHSA-5vg9-5847-vvmq (HIGH): unchanged, see above.
   - `symfony/http-foundation` CVE-2026-108082 (HIGH, new): denial of service
     through crafted headers. Fixed in 5.4.54, inside the current constraints:
-    `composer update symfony/http-foundation` clears it.
+    `composer update symfony/http-foundation --with-dependencies` (2026-12-01)
+    moved it to 5.4.57, with `symfony/mime` 5.4.57, `symfony/string` 6.4.49
+    and the Symfony polyfills; 18/18 tests pass.
 - **Chart.** Unchanged: the same three resources report `KSV-0118`, five
   findings over the stage and prod renders (the stage render has no EFS
   bootstrap Job).
