@@ -90,20 +90,30 @@ findings land in the job summary and as artifacts (`trivy-config`,
 | `chart-misconfigurations` | `helm lint --strict` + `trivy config` | the chart rendered with the stage and prod values | Kubernetes checks, HIGH and CRITICAL |
 | `image-vulnerabilities` | `trivy image --scanners vuln` | the image built from the same commit (amd64, not pushed) | HIGH and CRITICAL with an available fix (`ignore-unfixed`) |
 
-Both scans use `aquasecurity/trivy-action` v0.36.0 pinned by commit SHA, and
+Both scans use `aquasecurity/trivy-action` referenced by its `v0.36.0` tag, and
 Trivy itself pinned to v0.76.2 through `TRIVY_VERSION`: the action alone would
 install Trivy v0.70.0, affected by GHSA-q3fv-x8vg-qqm4, GHSA-mcj4-mphf-j9ff and
 GHSA-8rc5-4fr6-64pw. Never go below trivy-action v0.35.0: earlier tags were
 part of the March 2026 Trivy supply-chain compromise (GHSA-69fq-xp46-6x23).
 
-Every action in `.github/workflows/` is pinned the same way: full commit SHA,
-version in a trailing comment. `.github/dependabot.yml` checks them every
-Monday: minor and patch bumps arrive in one grouped pull request, each major
-bump in its own, titled `ci(deps): …`. A release is only proposed once it is 7
-days old (`cooldown`), so a hijacked tag has time to be caught; security
-updates skip the wait. `scripts/next-version.sh` counts every
-non-`feat` commit as a patch, so merging one of these pull requests publishes a
-new release candidate, which `app-stage` then deploys.
+Every action in `.github/workflows/` is referenced by release tag: a major tag
+for most (`actions/checkout@v4`, `docker/build-push-action@v6`,
+`shivammathur/setup-php@v2`…), an exact tag for
+`aquasecurity/trivy-action@v0.36.0`. A tag can be moved to other code; a commit
+SHA cannot. That is how the Trivy compromise reached workflows that used
+`trivy-action@<tag>`. Tags keep that exposure; pinning a full commit SHA would
+remove it.
+
+`.github/dependabot.yml` checks them every Monday. On a major tag such as `@v4`,
+it only proposes the next major: minor and patch releases reach the workflows
+through the moving tag, without a pull request. On an exact tag such as
+`@v0.36.0`, it proposes every new release: minor and patch bumps in one grouped
+pull request, each major bump in its own, titled `ci(deps): …`. A release is
+only proposed once it is 7 days old (`cooldown`). This only delays the pull
+requests: a release published behind a major tag the workflows already use is
+used at once. Security updates skip the wait. `scripts/next-version.sh` counts
+every non-`feat` commit as a patch, so merging one of these pull requests
+publishes a new release candidate, which `app-stage` then deploys.
 
 Baseline recorded on 2026-09-23 (local run, same Trivy checks):
 
