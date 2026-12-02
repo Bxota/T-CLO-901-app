@@ -8,6 +8,9 @@ concurrency:
   group: release-main
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 env:
   APP_IMAGE: ghcr.io/bxota/t-clo-901-app
   CHART: oci://ghcr.io/bxota/charts/laravel

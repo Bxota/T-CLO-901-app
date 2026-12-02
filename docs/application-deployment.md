@@ -99,7 +99,9 @@ part of the March 2026 Trivy supply-chain compromise (GHSA-69fq-xp46-6x23).
 Every action in `.github/workflows/` is pinned the same way: full commit SHA,
 version in a trailing comment. `.github/dependabot.yml` checks them every
 Monday: minor and patch bumps arrive in one grouped pull request, each major
-bump in its own, titled `ci(deps): …`. `scripts/next-version.sh` counts every
+bump in its own, titled `ci(deps): …`. A release is only proposed once it is 7
+days old (`cooldown`), so a hijacked tag has time to be caught; security
+updates skip the wait. `scripts/next-version.sh` counts every
 non-`feat` commit as a patch, so merging one of these pull requests publishes a
 new release candidate, which `app-stage` then deploys.
 
