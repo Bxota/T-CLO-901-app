@@ -90,6 +90,31 @@ findings land in the job summary and as artifacts (`trivy-config`,
 | `chart-misconfigurations` | `helm lint --strict` + `trivy config` | the chart rendered with the stage and prod values | Kubernetes checks, HIGH and CRITICAL |
 | `image-vulnerabilities` | `trivy image --scanners vuln` | the image built from the same commit (amd64, not pushed) | HIGH and CRITICAL with an available fix (`ignore-unfixed`) |
 
+Both scans use `aquasecurity/trivy-action` referenced by its `v0.36.0` tag, and
+Trivy itself pinned to v0.76.2 through `TRIVY_VERSION`: the action alone would
+install Trivy v0.70.0, affected by GHSA-q3fv-x8vg-qqm4, GHSA-mcj4-mphf-j9ff and
+GHSA-8rc5-4fr6-64pw. Never go below trivy-action v0.35.0: earlier tags were
+part of the March 2026 Trivy supply-chain compromise (GHSA-69fq-xp46-6x23).
+
+Every action in `.github/workflows/` is referenced by release tag: a major tag
+for most (`actions/checkout@v4`, `docker/build-push-action@v6`,
+`shivammathur/setup-php@v2`…), an exact tag for
+`aquasecurity/trivy-action@v0.36.0`. A tag can be moved to other code; a commit
+SHA cannot. That is how the Trivy compromise reached workflows that used
+`trivy-action@<tag>`. Tags keep that exposure; pinning a full commit SHA would
+remove it.
+
+`.github/dependabot.yml` checks them every Monday. On a major tag such as `@v4`,
+it only proposes the next major: minor and patch releases reach the workflows
+through the moving tag, without a pull request. On an exact tag such as
+`@v0.36.0`, it proposes every new release: minor and patch bumps in one grouped
+pull request, each major bump in its own, titled `ci(deps): …`. A release is
+only proposed once it is 7 days old (`cooldown`). This only delays the pull
+requests: a release published behind a major tag the workflows already use is
+used at once. Security updates skip the wait. `scripts/next-version.sh` counts
+every non-`feat` commit as a patch, so merging one of these pull requests
+publishes a new release candidate, which `app-stage` then deploys.
+
 Baseline recorded on 2026-09-23 (local run, same Trivy checks):
 
 - **Base image.** Pinned `php:8.2.8-apache` carried 49 CRITICAL and 1872 HIGH
@@ -121,8 +146,32 @@ Baseline recorded on 2026-09-23 (local run, same Trivy checks):
   `chown` directories on EFS) and the migration Job. The backup and restore
   pods already run as UID 999 with all capabilities dropped.
 
+Re-run on 2026-12-01 with Trivy v0.76.2 (local build, same settings as the
+workflow):
+
+- **Base image.** `php:8.2-apache` is now built on Debian 13.8: 1 CRITICAL and
+  94 HIGH OS CVEs, down from 3 and 164. One has a fix: `libzstd1`
+  CVE-2026-124851 (HIGH), fixed in `1.5.7+dfsg-1+deb13u1`. It goes away once
+  the upstream image is rebuilt on that package.
+- **Composer.** Three findings with a fix, two left:
+  - `laravel/framework` CVE-2026-114509 (CRITICAL, new): `TokenGuard` can
+    authenticate the wrong user under MySQL. Fixed only in 10.50.4+. The app
+    defines no token guard (`config/auth.php` has only the `web` session
+    guard), so the vulnerable guard is never used. If Composer flags it on the
+    next `composer update`, add its advisory ID to
+    `config.policy.advisories.ignore-id` with that reason, like the others.
+  - `laravel/framework` GHSA-5vg9-5847-vvmq (HIGH): unchanged, see above.
+  - `symfony/http-foundation` CVE-2026-108082 (HIGH, new): denial of service
+    through crafted headers. Fixed in 5.4.54, inside the current constraints:
+    `composer update symfony/http-foundation --with-dependencies` (2026-12-01)
+    moved it to 5.4.57, with `symfony/mime` 5.4.57, `symfony/string` 6.4.49
+    and the Symfony polyfills; 18/18 tests pass.
+- **Chart.** Unchanged: the same three resources report `KSV-0118`, five
+  findings over the stage and prod renders (the stage render has no EFS
+  bootstrap Job).
+
 To tighten the policy, set `exit-code: '1'` on the `image-vulnerabilities`
-step once the Laravel 8 finding is accepted there too (Trivy `.trivyignore`); the chart scan stays advisory until the
+step once the Laravel 8 findings are accepted there too (Trivy `.trivyignore`); the chart scan stays advisory until the
 two families above are addressed.
 
 Both GHCR logins use the repository secret `GHCR_PUSH_TOKEN`, a personal
